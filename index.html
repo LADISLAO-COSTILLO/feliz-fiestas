@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feliz Navidad y Año Nuevo 2027 — Área de Informática</title>
+  <style>
+    :root {
+      --bg-main: #070a0d;
+      --bg-ny: #080912;
+      --gold: #ffd75f;
+      --white: #ffffff;
+      --cyan: #82e6ff;
+      --muted: #96a5be;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--white);
+      font-family: "Consolas", "Courier New", "DejaVu Sans Mono", monospace;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: radial-gradient(circle at top, #121c29 0%, #070a0d 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(15, 22, 32, 0.92);
+      border: 1px solid rgba(255, 215, 95, 0.35);
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .card h1 {
+      font-size: 1.25rem;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .card input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(130, 230, 255, 0.35);
+      background: #0a1018;
+      color: var(--white);
+      font-family: inherit;
+      font-size: 1rem;
+      text-align: center;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .card input:focus {
+      border-color: var(--gold);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ffd75f, #f5b324);
+      color: #091017;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    #stage-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .controls {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 15;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: rgba(12, 18, 28, 0.78);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+  </style>
+</head>
+<body>
+  <div id="intro-screen">
+    <form class="card" id="name-form">
+      <h1>FELICES FIESTAS 2026 - 2027</h1>
+      <p>Ingresa tu nombre para ver tu saludo navideño y de Año Nuevo.</p>
+      <input
+        type="text"
+        id="user-name-input"
+        placeholder="Ej. Ladislao Costillo"
+        maxlength="45"
+        autocomplete="name"
+        required
+      />
+      <button type="submit" class="btn-primary">Comenzar celebración</button>
+    </form>
+  </div>
+
+  <div id="stage-wrap">
+    <div class="controls">
+      <button type="button" class="ctrl-btn" id="btn-pause">Pausar</button>
+      <button type="button" class="ctrl-btn" id="btn-ny">Ir a Año Nuevo</button>
+      <button type="button" class="ctrl-btn" id="btn-restart">Reiniciar</button>
+      <button type="button" class="ctrl-btn" id="btn-mute">Silenciar</button>
+    </div>
+    <canvas id="scene-canvas"></canvas>
+  </div>
+
+  <audio id="xmas-audio" src="navidad.mp3" loop preload="auto"></audio>
+  <audio id="ny-audio" src="ano_nuevo.mp3" loop preload="auto"></audio>
+
+  <script>
+    const TAU = Math.PI * 2;
+    const T_SNOW = [0.0, 1.0];
+    const T_TRUNK = [0.4, 1.2];
+    const T_NEEDLE = [0.8, 5.2];
+    const T_GARLAND = [5.0, 7.2];
+    const T_BALLS = [6.8, 8.8];
+    const T_LIGHTS = [8.2, 9.8];
+    const T_GIFTS = [9.2, 10.6];
+    const T_STAR = 26.0;
+    const T_PULSE = 32.0;
+    const T_MSG = 40.0;
+    const LOOP = 48.0;
+
+    const SENDER_AREA = "Área de Informática";
+    const FOOTER_TEXT = "hecho por Ladislao Costillo Camacho/ python";
+    const XMAS_DOT_TEXT = "!FELIZ NAVIDAD!";
+    const NY_DOT_TEXT = "!FELIZ AÑO NUEVO 2027!";
+
+    const W = 720, H = 780;
+    const NY_W = 920, NY_H = 600;
+    const CX = 360, GROUND_Y = 605, SCALE = 340;
+    const TILT = (10 * Math.PI) / 180, CAM_D = 5.0, PIVOT = 0.5;
+    const PIV_Y = GROUND_Y - PIVOT * Math.cos(TILT) * SCALE;
+    const ROT_SPEED = (22 * Math.PI) / 180;
+    const MSG_FIRST_Y = 90;
+    const Y0 = 0.18, Y1 = 1.0, R0 = 0.46, TIERS = 5, Y_STAR = 1.06;
+
+    const NAME_COLOR = "#ffd75f";
+    const MSG_COLOR = "#ffffff";
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randRange(rng, min, max) {
+      return min + (max - min) * rng();
+    }
+
+    function randInt(rng, min, max) {
+      return Math.floor(randRange(rng, min, max));
+    }
+
+    function randNormal(rng, mean = 0, std = 1) {
+      const u1 = Math.max(1e-7, rng());
+      const u2 = rng();
+      const z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(TAU * u2);
+      return mean + z0 * std;
+    }
+
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function easeOutCubic(x) {
+      const c = clamp(x, 0, 1);
+      return 1 - Math.pow(1 - c, 3);
+    }
+
+    function phaseProgress(t, [a, b]) {
+      if (b <= a) return t >= a ? 1 : 0;
+      return clamp((t - a) / (b - a), 0, 1);
+    }
+
+    function treeRadius(h) {
+      const base = (1.0 - h) * R0;
+      const tierWave = (h * TIERS) % 1.0;
+      const flare = 1.0 + 0.32 * (1.0 - tierWave) * (1.0 - 0.35 * h);
+      return base * flare;
+    }
+
+    function sampleSeg(p0, p1, step = 2.2) {
+      const dist = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      const n = Math.max(2, Math.ceil(dist / step) + 1);
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        pts.push([p0[0] * (1 - t) + p1[0] * t, p0[1] * (1 - t) + p1[1] * t]);
+      }
+      return pts;
+    }
+
+    function sampleQuad(p0, p1, p2, step = 2.2) {
+      const approxLen =
+        Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) +
+        Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      const n = Math.max(4, Math.ceil(approxLen / step) + 1);
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        const mt = 1 - t;
+        pts.push([
+          mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0],
+          mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1],
+        ]);
+      }
+      return pts;
+    }
+
+    function glyphStrokes(ch, w = 22.0, h = 32.0) {
+      const italic = 0.22 * h;
+      const strokes = [];
+      const addSeg = (x0, y0, x1, y1) => {
+        strokes.push(sampleSeg([x0 * w + italic * (1 - y0 / h), y0 * h], [x1 * w + italic * (1 - y1 / h), y1 * h]));
+      };
+      const addQuad = (x0, y0, cx, cy, x1, y1) => {
+        strokes.push(
+          sampleQuad(
+            [x0 * w + italic * (1 - y0 / h), y0 * h],
+            [cx * w + italic * (1 - cy / h), cy * h],
+            [x1 * w + italic * (1 - y1 / h), y1 * h]
+          )
+        );
+      };
+
+      const c = ch.toUpperCase();
+      if (c === "!") {
+        addQuad(0.55, 0.10, 0.48, 0.42, 0.42, 0.72);
+        addSeg(0.38, 0.90, 0.42, 0.90);
+      } else if (c === "F") {
+        addQuad(0.22, 0.92, 0.34, 0.50, 0.48, 0.12);
+        addQuad(0.48, 0.12, 0.78, 0.06, 0.88, 0.18);
+        addQuad(0.36, 0.48, 0.62, 0.44, 0.76, 0.50);
+      } else if (c === "E") {
+        addQuad(0.82, 0.14, 0.52, 0.08, 0.32, 0.22);
+        addQuad(0.32, 0.22, 0.20, 0.52, 0.34, 0.86);
+        addQuad(0.34, 0.86, 0.62, 0.94, 0.86, 0.82);
+        addQuad(0.30, 0.52, 0.56, 0.48, 0.74, 0.54);
+      } else if (c === "L") {
+        addQuad(0.45, 0.12, 0.34, 0.50, 0.24, 0.86);
+        addQuad(0.24, 0.86, 0.56, 0.92, 0.86, 0.82);
+      } else if (c === "I") {
+        addQuad(0.28, 0.14, 0.55, 0.10, 0.80, 0.16);
+        addQuad(0.55, 0.14, 0.50, 0.52, 0.46, 0.88);
+        addQuad(0.22, 0.88, 0.48, 0.92, 0.74, 0.86);
+      } else if (c === "Z") {
+        addQuad(0.24, 0.16, 0.55, 0.10, 0.84, 0.16);
+        addQuad(0.84, 0.16, 0.52, 0.52, 0.18, 0.86);
+        addQuad(0.18, 0.86, 0.52, 0.92, 0.86, 0.84);
+      } else if (c === "N") {
+        addQuad(0.18, 0.88, 0.24, 0.48, 0.30, 0.14);
+        addQuad(0.30, 0.14, 0.52, 0.52, 0.72, 0.86);
+        addQuad(0.72, 0.86, 0.78, 0.48, 0.84, 0.14);
+      } else if (c === "Ñ") {
+        addQuad(0.18, 0.88, 0.24, 0.48, 0.30, 0.16);
+        addQuad(0.30, 0.16, 0.52, 0.52, 0.72, 0.86);
+        addQuad(0.72, 0.86, 0.78, 0.48, 0.84, 0.16);
+        addQuad(0.32, 0.05, 0.52, -0.02, 0.74, 0.05);
+      } else if (c === "A") {
+        addQuad(0.16, 0.88, 0.36, 0.48, 0.56, 0.12);
+        addQuad(0.56, 0.12, 0.70, 0.50, 0.82, 0.88);
+        addQuad(0.28, 0.58, 0.52, 0.54, 0.74, 0.58);
+      } else if (c === "V") {
+        addQuad(0.20, 0.14, 0.34, 0.52, 0.48, 0.88);
+        addQuad(0.48, 0.88, 0.68, 0.50, 0.86, 0.14);
+      } else if (c === "D") {
+        addQuad(0.26, 0.14, 0.24, 0.50, 0.22, 0.86);
+        addQuad(0.26, 0.14, 0.86, 0.16, 0.84, 0.50);
+        addQuad(0.84, 0.50, 0.82, 0.86, 0.22, 0.86);
+      } else if (c === "O") {
+        addQuad(0.52, 0.12, 0.86, 0.16, 0.82, 0.50);
+        addQuad(0.82, 0.50, 0.78, 0.88, 0.46, 0.88);
+        addQuad(0.46, 0.88, 0.16, 0.84, 0.20, 0.50);
+        addQuad(0.20, 0.50, 0.24, 0.14, 0.52, 0.12);
+      } else if (c === "U") {
+        addQuad(0.22, 0.14, 0.18, 0.56, 0.26, 0.84);
+        addQuad(0.26, 0.84, 0.52, 0.92, 0.74, 0.82);
+        addQuad(0.74, 0.82, 0.80, 0.48, 0.86, 0.14);
+      } else if (c === "2") {
+        addQuad(0.24, 0.24, 0.54, 0.08, 0.78, 0.22);
+        addQuad(0.78, 0.22, 0.76, 0.52, 0.20, 0.86);
+        addQuad(0.20, 0.86, 0.54, 0.90, 0.86, 0.84);
+      } else if (c === "0") {
+        addQuad(0.52, 0.14, 0.82, 0.18, 0.78, 0.50);
+        addQuad(0.78, 0.50, 0.74, 0.86, 0.46, 0.86);
+        addQuad(0.46, 0.86, 0.18, 0.82, 0.22, 0.50);
+        addQuad(0.22, 0.50, 0.26, 0.16, 0.52, 0.14);
+      } else if (c === "7") {
+        addQuad(0.22, 0.16, 0.54, 0.12, 0.84, 0.14);
+        addQuad(0.84, 0.14, 0.62, 0.50, 0.42, 0.88);
+      }
+      return strokes;
+    }
+
+    function buildTextDotCloud(text, scale = 1.0, thicknessRad = 1.9) {
+      const baseW = 20.0 * scale;
+      const baseH = 28.0 * scale;
+      const gap = 3.5 * scale;
+      const spaceW = 11.0 * scale;
+
+      const spine = [];
+      let curX = 0;
+      for (const ch of text) {
+        if (ch === " ") {
+          curX += spaceW;
+          continue;
+        }
+        for (const st of glyphStrokes(ch, baseW, baseH)) {
+          for (const [px, py] of st) {
+            spine.push([px + curX, py]);
+          }
+        }
+        curX += baseW + gap;
+      }
+      if (!spine.length) return [];
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const [x, y] of spine) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      const midX = 0.5 * (minX + maxX);
+      const midY = 0.5 * (minY + maxY);
+      const spanX = Math.max(maxX - minX, 1.0);
+
+      const r1 = thicknessRad * 0.55;
+      const r2 = thicknessRad;
+      const offsets = [
+        [0, 0], [-r1, 0], [r1, 0], [0, -r1], [0, r1],
+        [-r2, 0], [r2, 0], [0, -r2], [0, r2],
+        [-0.75 * r2, -0.75 * r2], [0.75 * r2, -0.75 * r2],
+        [-0.75 * r2, 0.75 * r2], [0.75 * r2, 0.75 * r2],
+      ];
+
+      const dots = [];
+      for (const [ox, oy] of offsets) {
+        for (const [x, y] of spine) {
+          dots.push({
+            dx: x + ox - midX,
+            dy: y + oy - midY,
+            u: clamp((x - minX) / spanX, 0, 1),
+          });
+        }
+      }
+      return dots;
+    }
+
+    function buildBottleCloud(rng) {
+      const pts = [];
+      const pushPts = (n, genFn) => {
+        for (let i = 0; i < n; i++) pts.push(genFn());
+      };
+
+      pushPts(1400, () => {
+        const by = randRange(rng, 0, 104);
+        const bx = randRange(rng, -28, 28);
+        const ref = clamp(0.66 + 0.34 * Math.exp(-Math.pow(bx - 8.5, 2) / 180), 0.52, 1.18);
+        return {
+          x: bx, y: by,
+          color: `rgb(${Math.round(clamp(22 * ref, 0, 255))},${Math.round(clamp(124 * ref, 0, 255))},${Math.round(clamp(64 * ref, 0, 255))})`,
+        };
+      });
+
+      pushPts(450, () => {
+        const sy = randRange(rng, 104, 134);
+        const frac = (sy - 104) / 30;
+        const hw = 28 * (1 - frac) + 8.8 * frac;
+        const sx = randRange(rng, -1, 1) * hw;
+        const ref = clamp(0.70 + 0.30 * Math.exp(-Math.pow(sx - 5.0, 2) / 90), 0.58, 1.18);
+        return {
+          x: sx, y: sy,
+          color: `rgb(${Math.round(clamp(26 * ref, 0, 255))},${Math.round(clamp(136 * ref, 0, 255))},${Math.round(clamp(70 * ref, 0, 255))})`,
+        };
+      });
+
+      pushPts(300, () => ({
+        x: randRange(rng, -8.8, 8.8),
+        y: randRange(rng, 134, 170),
+        color: "rgb(28,144,76)",
+      }));
+
+      pushPts(220, () => ({
+        x: randRange(rng, -10, 10),
+        y: randRange(rng, 170, 190),
+        color: "rgb(255,215,85)",
+      }));
+
+      pushPts(420, () => {
+        const ly = randRange(rng, 34, 76);
+        const lx = randRange(rng, -22, 22);
+        const accent = Math.abs(lx) > 19.5 || ly < 36.5 || ly > 73.5;
+        return {
+          x: lx, y: ly,
+          color: accent ? "rgb(255,210,80)" : "rgb(255,246,205)",
+        };
+      });
+
+      return pts;
+    }
+
+    function buildGlassCloud(rng) {
+      const pts = [];
+      for (let i = 0; i < 200; i++) {
+        pts.push({
+          x: randRange(rng, -38, 38),
+          y: randRange(rng, 0, 7) + randNormal(rng, 0, 1),
+          color: "rgb(210,232,255)",
+        });
+      }
+      for (let i = 0; i < 180; i++) {
+        pts.push({
+          x: randNormal(rng, 0, 1.6),
+          y: randRange(rng, 7, 84),
+          color: "rgb(225,242,255)",
+        });
+      }
+      for (let i = 0; i < 800; i++) {
+        const ly = randRange(rng, 86, 162);
+        const frac = (ly - 84) / (188 - 84);
+        const hw = 10 + (34 - 10) * frac - 2;
+        const lx = randRange(rng, -1, 1) * hw;
+        const shade = clamp(0.75 + 0.25 * (lx / Math.max(hw, 1)), 0.65, 1.0);
+        pts.push({
+          x: lx, y: ly,
+          color: `rgb(${Math.round(255 * shade)},${Math.round(200 * shade)},${Math.round(65 * shade)})`,
+        });
+      }
+      for (let i = 0; i < 120; i++) {
+        const fy = randNormal(rng, 162, 1.3);
+        const frac = clamp((fy - 84) / (188 - 84), 0, 1);
+        const hw = 10 + (34 - 10) * frac - 1.5;
+        pts.push({
+          x: randRange(rng, -1, 1) * hw,
+          y: fy,
+          color: "rgb(255,248,205)",
+        });
+      }
+      for (let i = 0; i < 200; i++) {
+        const wyl = randRange(rng, 84, 188);
+        const fl = (wyl - 84) / (188 - 84);
+        pts.push({
+          x: -(11 + (34 - 11) * fl) + randNormal(rng, 0, 0.9),
+          y: wyl,
+          color: "rgb(232,246,255)",
+        });
+        const wyr = randRange(rng, 84, 188);
+        const fr = (wyr - 84) / (188 - 84);
+        pts.push({
+          x: 11 + (34 - 11) * fr + randNormal(rng, 0, 0.9),
+          y: wyr,
+          color: "rgb(232,246,255)",
+        });
+      }
+      for (let i = 0; i < 80; i++) {
+        pts.push({
+          x: randRange(rng, -34, 34),
+          y: 188 + randNormal(rng, 0, 0.8),
+          color: "rgb(232,246,255)",
+        });
+      }
+      return pts;
+    }
+
+    function buildScene(seed = 42) {
+      const rng = mulberry32(seed);
+
+      const snow = [];
+      for (let i = 0; i < 650; i++) {
+        snow.push({
+          x: randRange(rng, -1.45, 1.45),
+          y: randRange(rng, 0, 1.45),
+          z: randRange(rng, -1.45, 1.45),
+          spd: randRange(rng, 0.10, 0.30),
+          phase: randRange(rng, 0, TAU),
+          cIdx: randInt(rng, 0, 4),
+        });
+      }
+
+      const trunk = [];
+      for (let i = 0; i < 900; i++) {
+        const ty = randRange(rng, 0, Y0 + 0.04);
+        const ta = randRange(rng, 0, TAU);
+        const tr = randRange(rng, 0.055, 0.08);
+        trunk.push({ x: tr * Math.cos(ta), y: ty, z: tr * Math.sin(ta) });
+      }
+
+      const floorRing = [];
+      for (let i = 0; i < 700; i++) {
+        const fa = randRange(rng, 0, TAU);
+        const fr = randRange(rng, 0.42, 0.62);
+        floorRing.push({ x: fr * Math.cos(fa), y: 0, z: fr * Math.sin(fa), angle: fa });
+      }
+
+      const needles = [];
+      for (let i = 0; i < 8500; i++) {
+        const nh = rng();
+        const ny = Y0 + nh * (Y1 - Y0);
+        const na = randRange(rng, 0, TAU);
+        const rmax = treeRadius(nh);
+        const nr = rmax * Math.sqrt(randRange(rng, 0.28, 1.0));
+        needles.push({
+          x: nr * Math.cos(na),
+          y: ny,
+          z: nr * Math.sin(na),
+          h: nh,
+          rNorm: clamp(nr / Math.max(rmax, 1e-4), 0, 1),
+        });
+      }
+
+      const garland = [];
+      for (let i = 0; i < 1500; i++) {
+        const gh = 0.03 + (0.92 * i) / 1499;
+        const gy = Y0 + gh * (Y1 - Y0);
+        const ga = gh * TAU * 5.5;
+        const gr = treeRadius(gh) * 1.04;
+        garland.push({ x: gr * Math.cos(ga), y: gy, z: gr * Math.sin(ga), h: gh });
+      }
+
+      const ballPalette = [
+        [255, 205, 65], [95, 210, 255], [255, 115, 175],
+        [130, 245, 175], [245, 245, 255], [255, 155, 75],
+      ];
+      const balls = [];
+      for (let b = 0; b < 90; b++) {
+        const bh = randRange(rng, 0.05, 0.90);
+        const by = Y0 + bh * (Y1 - Y0);
+        const ba = randRange(rng, 0, TAU);
+        const br = treeRadius(bh) * 1.02;
+        const col = ballPalette[randInt(rng, 0, ballPalette.length)];
+        for (let s = 0; s < 10; s++) {
+          const j0 = randNormal(rng, 0, 0.0085);
+          const j1 = randNormal(rng, 0, 0.0085);
+          const j2 = randNormal(rng, 0, 0.0085);
+          balls.push({
+            x: (br + j0) * Math.cos(ba + j1 * 2),
+            y: by + j2,
+            z: (br + j0) * Math.sin(ba + j1 * 2),
+            h: bh,
+            color: col,
+          });
+        }
+      }
+
+      const lightPalette = [
+        [255, 235, 120], [110, 230, 255], [255, 140, 210],
+        [150, 255, 180], [255, 195, 95],
+      ];
+      const lights = [];
+      for (let i = 0; i < 360; i++) {
+        const lh = randRange(rng, 0.04, 0.96);
+        const ly = Y0 + lh * (Y1 - Y0);
+        const la = randRange(rng, 0, TAU);
+        const lr = treeRadius(lh) * 1.06;
+        lights.push({
+          x: lr * Math.cos(la),
+          y: ly,
+          z: lr * Math.sin(la),
+          h: lh,
+          phase: randRange(rng, 0, TAU),
+          color: lightPalette[randInt(rng, 0, lightPalette.length)],
+        });
+      }
+
+      const giftSpecs = [
+        [-0.30, 0.16, 0.16, 0.14, 0.16, [235, 185, 55], [255, 250, 220]],
+        [0.28, 0.18, 0.18, 0.12, 0.14, [65, 165, 240], [255, 225, 110]],
+        [-0.08, -0.28, 0.15, 0.13, 0.15, [175, 95, 230], [255, 230, 120]],
+        [0.24, -0.24, 0.14, 0.16, 0.14, [75, 200, 150], [255, 245, 200]],
+        [-0.34, -0.10, 0.12, 0.10, 0.12, [240, 120, 145], [255, 235, 130]],
+        [0.04, 0.31, 0.13, 0.11, 0.13, [255, 150, 75], [255, 250, 225]],
+      ];
+      const gifts = [];
+      for (const [cx, cz, w, hBox, d, boxCol, ribCol] of giftSpecs) {
+        for (let i = 0; i < 420; i++) {
+          const face = randInt(rng, 0, 6);
+          const u = randRange(rng, -0.5, 0.5);
+          const v = randRange(rng, -0.5, 0.5);
+          let px = 0, py = 0, pz = 0;
+          if (face === 0) { px = -0.5; py = u; pz = v; }
+          else if (face === 1) { px = 0.5; py = u; pz = v; }
+          else if (face === 2) { px = u; py = -0.5; pz = v; }
+          else if (face === 3) { px = u; py = 0.5; pz = v; }
+          else if (face === 4) { px = u; py = v; pz = -0.5; }
+          else { px = u; py = v; pz = 0.5; }
+          const isRibbon = Math.abs(px) < 0.11 || Math.abs(pz) < 0.11;
+          gifts.push({
+            x: cx + px * w,
+            y: (py + 0.5) * hBox,
+            z: cz + pz * d,
+            color: isRibbon ? ribCol : boxCol,
+          });
+        }
+      }
+
+      const burstCenters = [
+        [-0.70, 1.12, -0.10, 10.8, [255, 215, 90]],
+        [0.72, 1.18, -0.05, 11.4, [100, 225, 255]],
+        [0.00, 1.35, -0.15, 12.0, [255, 130, 195]],
+        [-0.42, 1.38, 0.10, 12.6, [140, 255, 185]],
+        [0.45, 1.34, 0.08, 13.2, [255, 165, 95]],
+        [0.00, 1.48, -0.05, 13.8, [210, 150, 255]],
+      ];
+      const fireworks = burstCenters.map(([bx, by, bz, t0, bcol]) => {
+        const sparks = [];
+        for (let i = 0; i < 220; i++) {
+          const theta = randRange(rng, 0, Math.PI);
+          const phi = randRange(rng, 0, TAU);
+          const spd = randRange(rng, 0.16, 0.58);
+          sparks.push({
+            vx: spd * Math.sin(theta) * Math.cos(phi),
+            vy: spd * Math.cos(theta),
+            vz: spd * Math.sin(theta) * Math.sin(phi),
+          });
+        }
+        return { bx, by, bz, t0, bcol, sparks };
+      });
+
+      const star = [];
+      for (let k = 0; k < 5; k++) {
+        const angTip = Math.PI / 2 + (k * TAU) / 5;
+        const angLeft = angTip + Math.PI / 5;
+        const angRight = angTip - Math.PI / 5;
+        const rOuter = 0.085, rInner = 0.036;
+        const pTip = [rOuter * Math.cos(angTip), rOuter * Math.sin(angTip)];
+        const pL = [rInner * Math.cos(angLeft), rInner * Math.sin(angLeft)];
+        const pR = [rInner * Math.cos(angRight), rInner * Math.sin(angRight)];
+        for (let i = 0; i < 70; i++) {
+          let u = rng(), v = rng();
+          if (u + v > 1) { u = 1 - u; v = 1 - v; }
+          const w0 = 1 - u - v;
+          star.push({
+            x: w0 * pTip[0] + u * pL[0] + v * pR[0],
+            y: Y_STAR + w0 * pTip[1] + u * pL[1] + v * pR[1],
+            z: randNormal(rng, 0, 0.006),
+          });
+        }
+      }
+
+      const nyPalette = [
+        [255, 215, 85], [95, 225, 255], [255, 115, 185],
+        [135, 255, 175], [215, 145, 255], [255, 155, 80],
+      ];
+      const nyConfetti = [];
+      for (let i = 0; i < 220; i++) {
+        nyConfetti.push({
+          x: randRange(rng, 0, NY_W),
+          y: randRange(rng, 0, NY_H),
+          spd: randRange(rng, 35, 110),
+          swayPhase: randRange(rng, 0, TAU),
+          swayAmp: randRange(rng, 8, 26),
+          size: randInt(rng, 2, 5),
+          color: nyPalette[randInt(rng, 0, nyPalette.length)],
+        });
+      }
+
+      const nyBursts = [];
+      for (let idx = 0; idx < 10; idx++) {
+        const cxB = randRange(rng, 110, NY_W - 110);
+        const cyB = randRange(rng, 195, 310);
+        const startB = idx * 0.55;
+        const col = nyPalette[idx % nyPalette.length];
+        const parts = [];
+        for (let i = 0; i < 80; i++) {
+          const ang = randRange(rng, 0, TAU);
+          const spd = randRange(rng, 55, 210);
+          parts.push({ vx: spd * Math.cos(ang), vy: spd * Math.sin(ang) });
+        }
+        nyBursts.push({ cx: cxB, cy: cyB, start: startB, color: col, parts });
+      }
+
+      const bubbles = [];
+      for (let i = 0; i < 40; i++) {
+        bubbles.push({
+          u: randRange(rng, -0.75, 0.75),
+          phase: rng(),
+          spd: randRange(rng, 0.4, 0.9),
+        });
+      }
+
+      return {
+        snow, trunk, floorRing, needles, garland, balls, lights, gifts, fireworks, star,
+        nyConfetti, nyBursts,
+        glassCloud: buildGlassCloud(rng),
+        bottleCloud: buildBottleCloud(rng),
+        bubbles,
+        xmasDots: buildTextDotCloud(XMAS_DOT_TEXT, 0.95, 1.9),
+        nyDots: buildTextDotCloud(NY_DOT_TEXT, 0.80, 1.8),
+      };
+    }
+
+    function projectPx(x, y, z, angle) {
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const xr = x * ca + z * sa;
+      const zr = -x * sa + z * ca;
+
+      const yr = y - PIVOT;
+      const ct = Math.cos(TILT), st = Math.sin(TILT);
+      const yt = yr * ct - zr * st;
+      const zt = yr * st + zr * ct;
+
+      const denom = Math.max(CAM_D - zt, 0.25);
+      const persp = CAM_D / denom;
+      return {
+        sx: CX + xr * SCALE * persp,
+        sy: PIV_Y - yt * SCALE * persp,
+        zt,
+      };
+    }
+
+    function drawColoredLines(ctx, fontCss, segmentsPerLine, centerX, firstCenterY, alpha = 1, lineGap = 6) {
+      ctx.save();
+      ctx.font = fontCss;
+      ctx.textBaseline = "top";
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+
+      let bottomY = firstCenterY;
+      segmentsPerLine.forEach((segments, idx) => {
+        const widths = segments.map(([txt]) => ctx.measureText(txt).width);
+        const totalW = widths.reduce((a, b) => a + b, 0);
+        const lineH = parseInt(fontCss, 10) * 1.25;
+        let xCursor = centerX - totalW / 2;
+        const yTop = idx === 0 ? firstCenterY - lineH / 2 : bottomY + lineGap;
+
+        segments.forEach(([txt, col], sIdx) => {
+          ctx.fillStyle = col;
+          ctx.fillText(txt, xCursor, yTop);
+          xCursor += widths[sIdx];
+        });
+        bottomY = yTop + lineH;
+      });
+
+      ctx.restore();
+      return bottomY;
+    }
+
+    function drawDotCloudText(ctx, dots, centerX, centerY, elapsed, revealP = 1.0, pulse = 0.0, maxW = W, maxH = H) {
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        if (d.u > revealP) continue;
+        const wobbleY = 0.8 * Math.sin(elapsed * 4.2 + d.u * TAU * 2.0);
+        const sx = Math.round(centerX + d.dx);
+        const sy = Math.round(centerY + d.dy + wobbleY);
+        if (sx < 0 || sx >= maxW || sy < 0 || sy >= maxH) continue;
+        const shimmer = 0.85 + 0.15 * Math.sin(elapsed * 6.0 - d.u * TAU * 3.0) + 0.18 * pulse;
+        const r = Math.round(clamp(255 * shimmer, 0, 255));
+        const g = Math.round(clamp(222 * shimmer, 0, 255));
+        const b = Math.round(clamp(112 * shimmer, 0, 255));
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.fillRect(sx, sy, 1.6, 1.6);
+      }
+    }
+
+    function drawGlassDots(ctx, cx, baseY, tiltDeg, elapsed, glassCloud, bubbles) {
+      const rad = (tiltDeg * Math.PI) / 180;
+      const ca = Math.cos(rad), sa = Math.sin(rad);
+      for (const p of glassCloud) {
+        const rx = p.x * ca - p.y * sa;
+        const ry = p.x * sa + p.y * ca;
+        const sx = Math.round(cx + rx);
+        const sy = Math.round(baseY - ry);
+        if (sx >= 0 && sx < NY_W && sy >= 0 && sy < NY_H) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(sx, sy, 1.6, 1.6);
+        }
+      }
+      ctx.fillStyle = "rgb(255,253,225)";
+      for (const b of bubbles) {
+        const prog = (b.phase + elapsed * b.spd) % 1.0;
+        const byLoc = 88.0 + prog * (160.0 - 88.0);
+        const frac = (byLoc - 84.0) / (188.0 - 84.0);
+        const hw = Math.max(2.0, 10.0 + (34.0 - 10.0) * frac - 3.5);
+        const bxLoc = b.u * hw;
+        const bRx = bxLoc * ca - byLoc * sa;
+        const bRy = bxLoc * sa + byLoc * ca;
+        const bSx = Math.round(cx + bRx);
+        const bSy = Math.round(baseY - bRy);
+        if (bSx >= 0 && bSx < NY_W && bSy >= 0 && bSy < NY_H) {
+          ctx.fillRect(bSx, bSy, 1.8, 1.8);
+        }
+      }
+    }
+
+    function drawBottleDots(ctx, cx, baseY, tiltDeg, elapsed, bottleCloud) {
+      const rad = (tiltDeg * Math.PI) / 180;
+      const ca = Math.cos(rad), sa = Math.sin(rad);
+      for (const p of bottleCloud) {
+        const rx = p.x * ca - p.y * sa;
+        const ry = p.x * sa + p.y * ca;
+        const sx = Math.round(cx + rx);
+        const sy = Math.round(baseY - ry);
+        if (sx >= 0 && sx < NY_W && sy >= 0 && sy < NY_H) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(sx, sy, 1.6, 1.6);
+        }
+      }
+      const tipX = Math.round(cx - 193 * sa);
+      const tipY = Math.round(baseY - 193 * ca);
+      const spark = 0.5 + 0.5 * Math.sin(elapsed * 7.0);
+      if (tipX >= 0 && tipX < NY_W && tipY >= 0 && tipY < NY_H) {
+        ctx.fillStyle = `rgb(${Math.round(220 + 35 * spark)},${Math.round(235 + 20 * spark)},255)`;
+        ctx.fillRect(tipX, tipY, 2.2, 2.2);
+      }
+    }
+
+    function drawFooter(ctx, centerX, bottomY) {
+      ctx.save();
+      ctx.font = "12px Consolas, 'Courier New', monospace";
+      ctx.fillStyle = "rgb(130,150,175)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(FOOTER_TEXT, centerX, bottomY);
+      ctx.restore();
+    }
+
+    const introScreen = document.getElementById("intro-screen");
+    const nameForm = document.getElementById("name-form");
+    const nameInput = document.getElementById("user-name-input");
+    const stageWrap = document.getElementById("stage-wrap");
+    const canvas = document.getElementById("scene-canvas");
+    const ctx = canvas.getContext("2d");
+
+    const xmasAudio = document.getElementById("xmas-audio");
+    const nyAudio = document.getElementById("ny-audio");
+
+    const btnPause = document.getElementById("btn-pause");
+    const btnNy = document.getElementById("btn-ny");
+    const btnRestart = document.getElementById("btn-restart");
+    const btnMute = document.getElementById("btn-mute");
+
+    let userName = "Amigo/a";
+    let scene = null;
+    let t = 0.0;
+    let nyElapsed = 0.0;
+    let inNewYear = false;
+    let paused = false;
+    let muted = false;
+    let lastTs = null;
+
+    const confettiPalette = [
+      [215, 232, 250], [255, 215, 95], [110, 225, 255], [255, 135, 195],
+    ];
+
+    function syncAudio(mode) {
+      if (muted) {
+        xmasAudio.pause();
+        nyAudio.pause();
+        return;
+      }
+      const active = mode === "ny" ? nyAudio : xmasAudio;
+      const inactive = mode === "ny" ? xmasAudio : nyAudio;
+      inactive.pause();
+      if (paused) {
+        active.pause();
+      } else {
+        active.play().catch(() => {});
+      }
+    }
+
+    function enterNewYearMode() {
+      inNewYear = true;
+      nyElapsed = 0.0;
+      canvas.width = NY_W;
+      canvas.height = NY_H;
+      btnNy.textContent = "Volver al árbol";
+      syncAudio("ny");
+    }
+
+    function enterXmasMode(resetTime = false) {
+      inNewYear = false;
+      if (resetTime) {
+        t = 0.0;
+        nyElapsed = 0.0;
+      }
+      canvas.width = W;
+      canvas.height = H;
+      btnNy.textContent = "Ir a Año Nuevo";
+      syncAudio("xmas");
+    }
+
+    nameForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      userName = nameInput.value.trim() || "Amigo/a";
+      scene = buildScene(42);
+      introScreen.style.display = "none";
+      stageWrap.style.display = "flex";
+      enterXmasMode(true);
+      lastTs = performance.now();
+      requestAnimationFrame(loopFrame);
+    });
+
+    btnPause.addEventListener("click", () => {
+      paused = !paused;
+      btnPause.textContent = paused ? "Reanudar" : "Pausar";
+      syncAudio(inNewYear ? "ny" : "xmas");
+    });
+
+    btnNy.addEventListener("click", () => {
+      if (inNewYear) {
+        enterXmasMode(true);
+      } else {
+        enterNewYearMode();
+      }
+    });
+
+    btnRestart.addEventListener("click", () => {
+      enterXmasMode(true);
+    });
+
+    btnMute.addEventListener("click", () => {
+      muted = !muted;
+      btnMute.textContent = muted ? "Activar audio" : "Silenciar";
+      syncAudio(inNewYear ? "ny" : "xmas");
+    });
+
+    function renderNewYear(dt) {
+      if (!paused) nyElapsed += dt;
+      ctx.fillStyle = "rgb(8,9,18)";
+      ctx.fillRect(0, 0, NY_W, NY_H);
+
+      const cycleLen = 6.2;
+      const cTime = nyElapsed % cycleLen;
+      for (const b of scene.nyBursts) {
+        const age = cTime - b.start;
+        if (age >= 0 && age <= 1.8) {
+          const fade = Math.max(0, 1 - age / 1.8);
+          const r = Math.round(clamp(b.color[0] * fade * 1.25, 0, 255));
+          const g = Math.round(clamp(b.color[1] * fade * 1.25, 0, 255));
+          const bl = Math.round(clamp(b.color[2] * fade * 1.25, 0, 255));
+          ctx.fillStyle = `rgb(${r},${g},${bl})`;
+          for (const p of b.parts) {
+            const px = Math.round(b.cx + p.vx * age);
+            const py = Math.round(b.cy + p.vy * age + 65 * age * age);
+            if (px >= 0 && px < NY_W && py >= 0 && py < NY_H) {
+              ctx.fillRect(px, py, 2, 2);
+            }
+          }
+        }
+      }
+
+      for (const cf of scene.nyConfetti) {
+        const yPos = (cf.y + nyElapsed * cf.spd) % NY_H;
+        const xPos = cf.x + cf.swayAmp * Math.sin(nyElapsed * 2.2 + cf.swayPhase);
+        ctx.fillStyle = `rgb(${cf.color[0]},${cf.color[1]},${cf.color[2]})`;
+        ctx.fillRect(Math.round(xPos), Math.round(yPos), cf.size, cf.size);
+      }
+
+      const emergeP = easeOutCubic(nyElapsed / 0.9);
+      const pulseNy = 0.5 + 0.5 * Math.sin(nyElapsed * 4.5);
+      const centerX = NY_W / 2;
+
+      const nySegments = [
+        [[`${userName}:`, NAME_COLOR], [" Que este nuevo año traiga mucha salud,", MSG_COLOR]],
+        [["éxito en el trabajo y bienestar para ti y tu familia", MSG_COLOR]],
+      ];
+      const nyBottom = drawColoredLines(
+        ctx,
+        "bold 20px Consolas, 'Courier New', monospace",
+        nySegments,
+        centerX,
+        52 + 3 * emergeP,
+        emergeP,
+        6
+      );
+
+      ctx.save();
+      ctx.font = "bold 18px Consolas, 'Courier New', monospace";
+      ctx.fillStyle = "rgb(130,230,255)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.globalAlpha = clamp(0.92 * emergeP, 0, 1);
+      ctx.fillText(`— ${SENDER_AREA}`, centerX, nyBottom + 14);
+      ctx.restore();
+
+      const glassesY = NY_H - 135;
+      const spread = 250 + 15 * emergeP;
+      const rock = 7.0 * Math.sin(nyElapsed * 3.0);
+
+      drawGlassDots(ctx, centerX - spread, glassesY, -10.0 + rock, nyElapsed, scene.glassCloud, scene.bubbles);
+      drawGlassDots(ctx, centerX + spread, glassesY, 10.0 - rock, nyElapsed, scene.glassCloud, scene.bubbles);
+
+      const nyTextY = glassesY - 42;
+      drawDotCloudText(
+        ctx,
+        scene.nyDots,
+        centerX,
+        nyTextY,
+        nyElapsed,
+        clamp(nyElapsed / 1.2, 0, 1),
+        pulseNy,
+        NY_W,
+        NY_H
+      );
+
+      const bottleTilt = 5.0 * Math.sin(nyElapsed * 2.5);
+      drawBottleDots(ctx, centerX, nyTextY - 28, bottleTilt, nyElapsed, scene.bottleCloud);
+
+      ctx.save();
+      ctx.font = "14px Consolas, 'Courier New', monospace";
+      ctx.fillStyle = "rgb(150,165,190)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Usa los botones superiores para volver al árbol o pausar", centerX, NY_H - 36);
+      ctx.restore();
+
+      drawFooter(ctx, centerX, NY_H - 14);
+    }
+
+    function renderXmas(dt) {
+      if (!paused) {
+        const prevT = t;
+        t = (t + dt) % LOOP;
+        if (t >= T_MSG && prevT < T_MSG) {
+          enterNewYearMode();
+          renderNewYear(0);
+          return;
+        }
+      }
+
+      const angle = t * ROT_SPEED;
+      const pulse = t >= T_PULSE ? 0.5 + 0.5 * Math.sin((t - T_PULSE) * 5.0) : 0.0;
+      const pts3d = [];
+
+      const pushProjected = (x, y, z, ang, colArr) => {
+        const p = projectPx(x, y, z, ang);
+        if (p.sx >= 0 && p.sx < W && p.sy >= 0 && p.sy < H) {
+          pts3d.push({ sx: p.sx, sy: p.sy, zt: p.zt, r: colArr[0], g: colArr[1], b: colArr[2] });
+        }
+      };
+
+      const pSnow = easeOutCubic(phaseProgress(t, T_SNOW));
+      if (pSnow > 0) {
+        const nVis = Math.floor(scene.snow.length * pSnow);
+        for (let i = 0; i < nVis; i++) {
+          const s = scene.snow[i];
+          const syCur = (((s.y - t * s.spd) % 1.45) + 1.45) % 1.45;
+          const sxCur = s.x + 0.045 * Math.sin(t * 1.4 + s.phase);
+          pushProjected(sxCur, syCur, s.z, angle * 0.25, confettiPalette[s.cIdx]);
+        }
+      }
+
+      const pTrunk = easeOutCubic(phaseProgress(t, T_TRUNK));
+      if (pTrunk > 0) {
+        const maxTy = (Y0 + 0.04) * pTrunk;
+        for (const tr of scene.trunk) {
+          if (tr.y <= maxTy) {
+            const proj = projectPx(tr.x, tr.y, tr.z, angle);
+            const shade = clamp(0.55 + 0.45 * (proj.zt / 0.12), 0.35, 1.0);
+            if (proj.sx >= 0 && proj.sx < W && proj.sy >= 0 && proj.sy < H) {
+              pts3d.push({
+                sx: proj.sx, sy: proj.sy, zt: proj.zt,
+                r: Math.round(shade * 150), g: Math.round(shade * 95), b: Math.round(shade * 55),
+              });
+            }
+          }
+        }
+        for (const fr of scene.floorRing) {
+          if (((fr.angle - angle) % TAU + TAU) % TAU <= TAU * pTrunk) {
+            const ringPulse = 0.65 + 0.35 * Math.sin(t * 4.0 + fr.angle * 6.0);
+            const mult = ringPulse * (1.0 + 0.25 * pulse);
+            pushProjected(fr.x, fr.y, fr.z, angle, [
+              Math.round(clamp(95 * mult, 0, 255)),
+              Math.round(clamp(165 * mult, 0, 255)),
+              Math.round(clamp(225 * mult, 0, 255)),
+            ]);
+          }
+        }
+      }
+
+      const pNeedle = easeOutCubic(phaseProgress(t, T_NEEDLE));
+      if (pNeedle > 0) {
+        const bright = 1.0 + 0.22 * pulse;
+        for (const nd of scene.needles) {
+          if (nd.h <= pNeedle) {
+            const proj = projectPx(nd.x, nd.y, nd.z, angle);
+            const shade = clamp(0.45 + 0.55 * nd.rNorm + 0.15 * proj.zt, 0.28, 1.0);
+            if (proj.sx >= 0 && proj.sx < W && proj.sy >= 0 && proj.sy < H) {
+              pts3d.push({
+                sx: proj.sx, sy: proj.sy, zt: proj.zt,
+                r: Math.round(clamp(shade * 38 * bright, 0, 255)),
+                g: Math.round(clamp(shade * 195 * bright, 0, 255)),
+                b: Math.round(clamp(shade * 82 * bright, 0, 255)),
+              });
+            }
+          }
+        }
+      }
+
+      const pGarland = easeOutCubic(phaseProgress(t, T_GARLAND));
+      if (pGarland > 0) {
+        for (const gl of scene.garland) {
+          if (gl.h <= pGarland) pushProjected(gl.x, gl.y, gl.z, angle, [250, 215, 95]);
+        }
+      }
+
+      const pBalls = easeOutCubic(phaseProgress(t, T_BALLS));
+      if (pBalls > 0) {
+        for (const bl of scene.balls) {
+          if (bl.h <= pBalls) pushProjected(bl.x, bl.y, bl.z, angle, bl.color);
+        }
+      }
+
+      const pLights = easeOutCubic(phaseProgress(t, T_LIGHTS));
+      if (pLights > 0) {
+        const pBoost = 1.0 + 0.3 * pulse;
+        for (const lt of scene.lights) {
+          if (lt.h <= pLights) {
+            const twinkle = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 6.5 + lt.phase));
+            const m = twinkle * pBoost;
+            pushProjected(lt.x, lt.y, lt.z, angle, [
+              Math.round(clamp(lt.color[0] * m, 0, 255)),
+              Math.round(clamp(lt.color[1] * m, 0, 255)),
+              Math.round(clamp(lt.color[2] * m, 0, 255)),
+            ]);
+          }
+        }
+      }
+
+      const pGifts = easeOutCubic(phaseProgress(t, T_GIFTS));
+      if (pGifts > 0) {
+        const nG = Math.floor(scene.gifts.length * pGifts);
+        for (let i = 0; i < nG; i++) {
+          const gf = scene.gifts[i];
+          pushProjected(gf.x, gf.y, gf.z, angle, gf.color);
+        }
+      }
+
+      for (const fw of scene.fireworks) {
+        const age = (((t - fw.t0) % LOOP) + LOOP) % LOOP;
+        if (age >= 0 && age <= 2.5) {
+          const fade = Math.max(0, 1 - age / 2.5);
+          for (const [stepBack, trailScale] of [[0, 1.25], [0.04, 0.65], [0.08, 0.32]]) {
+            const a = Math.max(0, age - stepBack);
+            const col = [
+              Math.round(clamp(fw.bcol[0] * fade * trailScale, 0, 255)),
+              Math.round(clamp(fw.bcol[1] * fade * trailScale, 0, 255)),
+              Math.round(clamp(fw.bcol[2] * fade * trailScale, 0, 255)),
+            ];
+            for (const sp of fw.sparks) {
+              pushProjected(
+                fw.bx + sp.vx * a,
+                fw.by + sp.vy * a - 0.18 * a * a,
+                fw.bz + sp.vz * a,
+                angle * 0.3,
+                col
+              );
+            }
+          }
+        }
+      }
+
+      if (t >= T_STAR) {
+        const starBright = 0.8 + 0.2 * Math.sin(t * 7.0) + 0.25 * pulse;
+        const sCol = [
+          Math.round(clamp(255 * starBright, 0, 255)),
+          Math.round(clamp(232 * starBright, 0, 255)),
+          Math.round(clamp(115 * starBright, 0, 255)),
+        ];
+        for (const sp of scene.star) {
+          pushProjected(sp.x, sp.y, sp.z, angle * 1.4, sCol);
+        }
+      }
+
+      ctx.fillStyle = "rgb(7,10,13)";
+      ctx.fillRect(0, 0, W, H);
+
+      pts3d.sort((a, b) => a.zt - b.zt);
+      for (const p of pts3d) {
+        ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+        ctx.fillRect(Math.round(p.sx), Math.round(p.sy), 1.6, 1.6);
+      }
+
+      if (t >= T_STAR) {
+        const topProj = projectPx(0, Y_STAR, 0, angle);
+        const starGlow = 0.75 + 0.25 * Math.sin(t * 7.0) + 0.25 * pulse;
+        for (const [rad, alpha] of [[24, 0.07], [13, 0.15], [6, 0.29]]) {
+          ctx.save();
+          ctx.globalAlpha = clamp(alpha * starGlow, 0, 1);
+          ctx.fillStyle = "rgb(255,230,110)";
+          ctx.beginPath();
+          ctx.arc(topProj.sx, topProj.sy, rad, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // CÓDIGO NUEVO (en renderXmas):
+      const msgAlpha = 1.0;
+      const xmasSegments = [
+        [[`${userName}:`, NAME_COLOR], [" Te deseo una feliz navidad", MSG_COLOR]],
+        [["llena de paz, alegría y unión familiar", MSG_COLOR]],
+      ];
+      const msgBottom = drawColoredLines(
+        ctx,
+        "bold 20px 'Courier New', Consolas, monospace",
+        xmasSegments,
+        CX,
+        MSG_FIRST_Y,
+        msgAlpha,
+        8
+      );
+
+      ctx.save();
+      ctx.font = "bold 15px 'Courier New', Consolas, monospace";
+      ctx.fillStyle = "rgb(130,230,255)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.globalAlpha = 1.0;
+      ctx.fillText(`— ${SENDER_AREA}`, CX, msgBottom + 16);
+      ctx.restore();
+
+      drawDotCloudText(
+        ctx,
+        scene.xmasDots,
+        CX,
+        msgBottom + 52,
+        t,
+        clamp(t / 1.2, 0, 1),
+        pulse,
+        W,
+        H
+      );
+
+      drawFooter(ctx, CX, H - 18);
+    }
+
+    function loopFrame(ts) {
+      const dt = lastTs == null ? 0 : Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (scene) {
+        if (inNewYear) {
+          renderNewYear(dt);
+        } else {
+          renderXmas(dt);
+        }
+      }
+      requestAnimationFrame(loopFrame);
+    }
+  </script>
+</body>
+</html>
