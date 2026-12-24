@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Feliz Navidad y Año Nuevo 2026-2027 — </title>
+  <title>Feliz Navidad y Año Nuevo 2026-2027</title>
   <style>
     :root {
       --bg-main: #070a0d;
@@ -197,7 +197,7 @@
 <body>
   <div id="intro-screen">
     <form class="card" id="name-form">
-      <h1>FELICES FIESTAS 2027</h1>
+      <h1>FELICES FIESTAS 2026-2027</h1>
       <h1>INEI / ODEI-APURIMAC</h1>
       <p>Ingresa tu nombre para ver tu saludo navideño y de Año Nuevo.</p>
       <input
@@ -254,7 +254,7 @@
     const T_MSG = 40.0;
     const LOOP = 48.0;
 
-    const SENDER_AREA = " INEI/ ODEI-Apurimac";
+    const SENDER_AREA = " ODEI-Apurimac / Área de Informática";
     const FOOTER_TEXT = "Hecho por Ladislao Costillo Camacho/ python/ Contactos al 963 905 232";
     const XMAS_DOT_TEXT = "!FELIZ NAVIDAD!";
     const NY_DOT_TEXT = "!FELIZ AÑO NUEVO 2027!";
@@ -1010,10 +1010,10 @@
       userName = nameInput.value.trim() || "Amigo/a";
       const safeName = escapeHtml(userName);
       xmasGreeting.innerHTML =
-      
-      `<span class="user-name">${safeName}:</span> Les deseo una muy Feliz Navidad, llena de paz, alegría y grata unión familiar.<br>Que estas fiestas renueven nuestras energías y nos permitan recibir un nuevo año<br>con salud, éxito y el mismo compromiso que nos caracteriza en el INEI.`;
+        `<span class="user-name">${safeName}:</span> Les deseo una muy Feliz Navidad, llena de paz, alegría y grata unión familiar.<br>Que esta fecha especial llene sus hogares de armonía, amor y esperanza,<br>y fortalezca los lazos de compañerismo que nos caracterizan en el INEI.`;
+
       nyGreeting.innerHTML =
-       `<span class="user-name">${safeName}:</span> Que este Año Nuevo traiga mucha salud, éxito profesional y bienestar<br>para ti y tu familia. Sigamos sumando logros juntos y renovando<br>nuestro compromiso con el país desde el INEI. ¡Feliz Año Nuevo!`;
+         `<span class="user-name">${safeName}:</span> Que este Año Nuevo traiga mucha salud, éxito profesional y bienestar<br>para ti y tu familia. Sigamos sumando logros juntos y renovando<br>nuestro compromiso con el país desde el INEI. ¡Feliz Año Nuevo!`;
       scene = buildScene(42);
       introScreen.style.display = "none";
       stageWrap.style.display = "flex";
