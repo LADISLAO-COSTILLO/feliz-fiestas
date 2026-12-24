@@ -226,12 +226,12 @@
 
     <div id="xmas-header" class="scene-header">
       <div id="xmas-greeting" class="scene-greeting"></div>
-      <div class="scene-area">— ODEI-APURIMAC / Área de Informática</div>
+      <div class="scene-area">— INEI / ODEI-APURIMAC</div>
     </div>
 
     <div id="ny-header" class="scene-header">
       <div id="ny-greeting" class="scene-greeting"></div>
-      <div class="scene-area">— ODEI-APURIMAC / Área de Informática</div>
+      <div class="scene-area">— INEI / ODEI-APURIMAC</div>
     </div>
 
     <canvas id="scene-canvas"></canvas>
@@ -254,7 +254,7 @@
     const T_MSG = 40.0;
     const LOOP = 48.0;
 
-    const SENDER_AREA = " ODEI-Apurimac / Área de Informática";
+    const SENDER_AREA = " INEI/ ODEI-Apurimac";
     const FOOTER_TEXT = "Hecho por Ladislao Costillo Camacho/ python/ Contactos al 963 905 232";
     const XMAS_DOT_TEXT = "!FELIZ NAVIDAD!";
     const NY_DOT_TEXT = "!FELIZ AÑO NUEVO 2027!";
@@ -1010,9 +1010,10 @@
       userName = nameInput.value.trim() || "Amigo/a";
       const safeName = escapeHtml(userName);
       xmasGreeting.innerHTML =
-        `<span class="user-name">${safeName}:</span> Te deseo una feliz navidad<br>llena de paz, alegría y unión familiar`;
+      
+      `<span class="user-name">${safeName}:</span> Les deseo una muy Feliz Navidad, llena de paz, alegría y grata unión familiar.<br>Que estas fiestas renueven nuestras energías y nos permitan recibir un nuevo año<br>con salud, éxito y el mismo compromiso que nos caracteriza en el INEI.`;
       nyGreeting.innerHTML =
-        `<span class="user-name">${safeName}:</span> Que este nuevo año traiga mucha salud,<br>éxito en el trabajo y bienestar para ti y tu familia`;
+       `<span class="user-name">${safeName}:</span> Que este Año Nuevo traiga mucha salud, éxito profesional y bienestar<br>para ti y tu familia. Sigamos sumando logros juntos y renovando<br>nuestro compromiso con el país desde el INEI. ¡Feliz Año Nuevo!`;
       scene = buildScene(42);
       introScreen.style.display = "none";
       stageWrap.style.display = "flex";
